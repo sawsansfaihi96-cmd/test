@@ -1,0 +1,33 @@
+Feature: Sélection des documents à composer par le batch
+
+  Scenario: Traiter les demandes de composition ayant le statut A_COMPOSER
+    Given des demandes existent dans la table TF_RA_DEMANDE_COMPOSITION
+      | ID_DOCUMENT | STATUT_COMPOSITION |
+      | 1001        | A_COMPOSER         |
+      | 1002        | TERMINE            |
+    When le batch de composition se lance
+    Then le batch sélectionne uniquement la demande dont le statut est "A_COMPOSER"
+    And le document associé à la demande 1001 est envoyé en composition
+    And la demande 1002 n'est pas retraitée
+Feature: Composition et archivage des documents
+
+  Scenario: Composer et archiver un document pour chaque code partenaire sélectionné
+    Given une demande existe dans TF_RA_DEMANDE_COMPOSITION avec le statut "A_COMPOSER"
+    And le document associé existe dans le répertoire COS "Composition"
+    And plusieurs codes partenaires sont sélectionnés
+    When le batch de composition se lance
+    Then le document est envoyé à SPOC pour composition avec un identifiant unique
+    And un document composé est créé dans le COS "SUGAR" pour chaque code partenaire
+    And une ligne est créée dans TF_RA_ARCHIVE_DOC_PARTENAIRE pour chaque document composé
+    And chaque ligne d'archivage possède le statut "A_ARCHIVER"
+    And les tags associés au document sont enregistrés
+    And le statut de la demande dans TF_RA_DEMANDE_COMPOSITION est mis à jour à "TERMINE"
+
+Feature: Gestion du batch lorsqu'aucun document n'est à composer
+
+  Scenario: Terminer le batch sans demande de composition
+    Given aucune demande n'existe dans TF_RA_DEMANDE_COMPOSITION avec le statut "A_COMPOSER"
+    When le batch de composition se lance
+    Then le batch ne transmet aucun document à SPOC
+    And aucune demande d'archivage n'est créée dans TF_RA_ARCHIVE_DOC_PARTENAIRE
+    And le batch se termine sans erreur
