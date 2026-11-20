@@ -1,33 +1,329 @@
-Feature: Sélection des documents à composer par le batch
+Suite de test 1 — Diffusion d'annexes
+Suite : ST_Diffusion_Annexes
+TC01 — Diffusion d'une annexe avec recherche et sélection des codes apporteurs
+Feature: Diffusion d'annexes
 
-  Scenario: Traiter les demandes de composition ayant le statut A_COMPOSER
-    Given des demandes existent dans la table TF_RA_DEMANDE_COMPOSITION
-      | ID_DOCUMENT | STATUT_COMPOSITION |
-      | 1001        | A_COMPOSER         |
-      | 1002        | TERMINE            |
-    When le batch de composition se lance
-    Then le batch sélectionne uniquement la demande dont le statut est "A_COMPOSER"
-    And le document associé à la demande 1001 est envoyé en composition
-    And la demande 1002 n'est pas retraitée
-Feature: Composition et archivage des documents
+  Scenario Outline: Diffuser un document avec recherche du code maître et sélection des sous-codes
+    Given je suis sur l'écran "Diffusion d'annexes"
+    And le document "<document>" est disponible
+    When je charge le document "<document>"
+    And je renseigne le code maître "<code_maitre>"
+    And je lance la recherche du code maître
+    Then le cabinet correspondant au code maître est affiché
+    And la liste des sous-codes associés au code maître est affichée
+    When je sélectionne les sous-codes concernés par la diffusion
+    And je clique sur "Diffuser"
+    Then la diffusion du document est effectuée avec succès
 
-  Scenario: Composer et archiver un document pour chaque code partenaire sélectionné
-    Given une demande existe dans TF_RA_DEMANDE_COMPOSITION avec le statut "A_COMPOSER"
-    And le document associé existe dans le répertoire COS "Composition"
-    And plusieurs codes partenaires sont sélectionnés
-    When le batch de composition se lance
-    Then le document est envoyé à SPOC pour composition avec un identifiant unique
-    And un document composé est créé dans le COS "SUGAR" pour chaque code partenaire
-    And une ligne est créée dans TF_RA_ARCHIVE_DOC_PARTENAIRE pour chaque document composé
-    And chaque ligne d'archivage possède le statut "A_ARCHIVER"
-    And les tags associés au document sont enregistrés
-    And le statut de la demande dans TF_RA_DEMANDE_COMPOSITION est mis à jour à "TERMINE"
 
-Feature: Gestion du batch lorsqu'aucun document n'est à composer
+Paramétrage des données
+Document	Nature	Entité	Titre de l'entité
+Nouveau Protocole Courtage Prévoyance.pdf	Protocole	Prévoyance	Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance
+Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf	Protocole	Epargne	Protocole de courtage relatif aux contrats d'assurance vie
+Nouveau Protocole Courtage Retraite individuelle.pdf	Protocole	Retraite	Protocole de courtage relatif aux contrats de retraite individuelle
+Convention de distribution offre Luxembourgeoise - CGP.pdf	Protocole	Epargne	Protocole de distribution relatif aux produits de retraite individuelle
+Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf	Protocole	Epargne	Avenant au protocole d'accord dispositions spéciales / commissionnement spécifique au contrat
+Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf	Protocole	Epargne	Annexe de rémunération des Fonds en Euros (hors Fonds Général)
+Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf	Protocole	Epargne	Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite
+CG Utilisation Finagora 012014.pdf	Convention	Epargne	Conditions Générales d'utilisation de Finagora
+1-Annexe1-T-.pdf	Annexe	Annexe	Annexe1
+3-Annexe2-Grille1-10.pdf	Annexe	Annexe	Annexe2
+Avenant Retraite Escompte...pdf	Annexe	Epargne	Autre annexe
+2-Annexe-Gestion-sous-mandats.pdf	Annexe	Epargne	Annexe Gestion Délégué-Gestion sous mandat
+2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf	Protocole	Epargne	Annexe de rémunération Gamme EPC
+2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf	Protocole	Retraite	Annexe de rémunération Gamme EPC (Retraite Individuelle)
 
-  Scenario: Terminer le batch sans demande de composition
-    Given aucune demande n'existe dans TF_RA_DEMANDE_COMPOSITION avec le statut "A_COMPOSER"
-    When le batch de composition se lance
-    Then le batch ne transmet aucun document à SPOC
-    And aucune demande d'archivage n'est créée dans TF_RA_ARCHIVE_DOC_PARTENAIRE
-    And le batch se termine sans erreur
+Ces documents sont utilisés comme jeux de données du Scenario Outline, et non comme 14 tests indépendants.TC02 — Recherche d'un code maître inexistant
+Feature: Diffusion d'annexes
+
+  Scenario: Recherche d'un code maître inexistant
+    Given je suis sur l'écran "Diffusion d'annexes"
+    When je renseigne un code maître inexistant
+    And je clique sur "Rechercher"
+    Then aucun cabinet correspondant n'est affiché
+    And aucun sous-code ne peut être sélectionné
+
+
+TC03 — Réinitialisation de la recherche du code maître
+Feature: Diffusion d'annexes
+
+  Scenario: Réinitialiser la recherche d'un code maître
+    Given je suis sur l'écran "Diffusion d'annexes"
+    And j'ai renseigné un code maître
+    And les résultats de recherche sont affichés
+    When je clique sur "Réinitialiser"
+    Then le champ du code maître est réinitialisé
+    And les résultats de recherche sont supprimés
+
+
+TC04 — Diffusion sans sélection de sous-code
+Feature: Diffusion d'annexes
+
+  Scenario: Diffuser sans sélectionner de sous-code
+    Given je suis sur l'écran "Diffusion d'annexes"
+    And j'ai chargé un document
+    And j'ai recherché un code maître
+    And aucun sous-code n'est sélectionné
+    When je tente de diffuser le document
+    Then la diffusion n'est pas effectuée
+
+
+Le message d'erreur ou le comportement exact est à confirmer selon les règles applicatives.
+TC05 — Diffusion avec sélection de plusieurs sous-codes
+Feature: Diffusion d'annexes
+
+  Scenario: Diffuser un document à plusieurs sous-codes sélectionnés
+    Given je suis sur l'écran "Diffusion d'annexes"
+    And j'ai chargé un document
+    And j'ai recherché un code maître
+    When je sélectionne plusieurs sous-codes
+    And je clique sur "Diffuser"
+    Then le document est diffusé aux sous-codes sélectionnés
+    And la diffusion est effectuée avec succès
+
+
+TC06 — Contrôle de la composition du document diffusé
+Feature: Composition des documents diffusés
+
+  Scenario Outline: Vérifier la composition du document diffusé
+    Given je suis sur l'écran "Diffusion d'annexes"
+    And je charge le document "<document>"
+    When je sélectionne les codes apporteurs concernés
+    And je clique sur "Diffuser"
+    Then le document diffusé correspond au document chargé
+    And la nature du document correspond à "<nature>"
+    And l'entité correspond à "<entite>"
+    And le titre de l'entité correspond à "<titre_entite>"
+
+    Examples:
+      | document | nature | entite | titre_entite |
+      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
+      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
+      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
+      | Convention de distribution offre Luxembourgeoise - CGP.pdf | Protocole | Epargne | Protocole de distribution relatif aux produits de retraite individuelle |
+      | Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf | Protocole | Epargne | Avenant au protocole d'accord dispositions spéciales |
+      | Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf | Protocole | Epargne | Annexe de rémunération des Fonds en Euros (hors Fonds Général) |
+      | Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf | Protocole | Epargne | Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite |
+      | CG Utilisation Finagora 012014.pdf | Convention | Epargne | Conditions Générales d'utilisation de Finagora |
+      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
+      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
+      | Avenant Retraite Escompte...pdf | Annexe | Epargne | Autre annexe |
+      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
+      | 2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf | Protocole | Epargne | Annexe de rémunération Gamme EPC |
+      | 2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf | Protocole | Retraite | Annexe de rémunération Gamme EPC (Retraite Individuelle) |
+
+
+
+Suite de test 2 — Diffusion en masse
+Suite : ST_Diffusion_Masse
+
+Dans cette suite, le fonctionnement est différent : les codes apporteurs sont renseignés manuellement dans le champ « Liste des apporteurs concernés par la diffusion ».
+TC01 — Diffusion en masse avec plusieurs codes apporteurs valides
+Feature: Diffusion en masse
+
+  Scenario: Diffuser un document à plusieurs codes apporteurs renseignés manuellement
+    Given je suis sur l'écran "Diffusion en masse"
+    And le document est disponible
+    When je charge le document
+    And je renseigne plusieurs codes apporteurs valides
+    And je clique sur "Diffuser"
+    Then la diffusion du document est effectuée avec succès
+
+
+TC02 — Diffusion en masse avec un seul code apporteur
+Feature: Diffusion en masse
+
+  Scenario: Diffuser un document à un seul code apporteur
+    Given je suis sur l'écran "Diffusion en masse"
+    And j'ai chargé un document
+    When je renseigne un code apporteur valide
+    And je clique sur "Diffuser"
+    Then le document est diffusé au code apporteur renseigné
+    And la diffusion est effectuée avec succès
+
+
+TC03 — Diffusion en masse avec codes apporteurs invalides
+Feature: Diffusion en masse
+
+  Scenario: Diffuser un document avec des codes apporteurs invalides
+    Given je suis sur l'écran "Diffusion en masse"
+    And j'ai chargé un document
+    When je renseigne un ou plusieurs codes apporteurs invalides
+    And je clique sur "Diffuser"
+    Then la diffusion ne doit pas être effectuée pour les codes invalides
+
+
+Le comportement attendu lorsque certains codes sont valides et d'autres invalides est à confirmer avec le PO.
+TC04 — Diffusion en masse sans renseigner les codes apporteurs
+Feature: Diffusion en masse
+
+  Scenario: Diffuser un document sans renseigner les codes apporteurs
+    Given je suis sur l'écran "Diffusion en masse"
+    And j'ai chargé un document
+    And la liste des codes apporteurs est vide
+    When je tente de diffuser le document
+    Then la diffusion n'est pas effectuée
+
+
+TC05 — Diffusion en masse avec format de saisie des codes
+Feature: Diffusion en masse
+
+  Scenario Outline: Vérifier le format de saisie des codes apporteurs
+    Given je suis sur l'écran "Diffusion en masse"
+    And j'ai chargé un document
+    When je renseigne les codes apporteurs au format "<format>"
+    And je clique sur "Diffuser"
+    Then le traitement des codes apporteurs correspond au format renseigné
+
+    Examples:
+      | format |
+      | Codes séparés par des retours à la ligne |
+      | Un seul code |
+      | Plusieurs codes |
+
+
+Les formats réellement autorisés et les règles de validation restent à confirmer.
+TC06 — Contrôle de la composition des documents en diffusion en masse
+Feature: Composition des documents diffusés en masse
+
+  Scenario Outline: Vérifier la composition du document diffusé en masse
+    Given je suis sur l'écran "Diffusion en masse"
+    And je charge le document "<document>"
+    When je renseigne les codes apporteurs
+    And je clique sur "Diffuser"
+    Then le document diffusé correspond au document chargé
+    And la nature du document correspond à "<nature>"
+    And l'entité correspond à "<entite>"
+    And le titre de l'entité correspond à "<titre_entite>"
+
+    Examples:
+      | document | nature | entite | titre_entite |
+      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
+      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
+      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
+      | Convention de distribution offre Luxembourgeoise - CGP.pdf | Protocole | Epargne | Protocole de distribution relatif aux produits de retraite individuelle |
+      | Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf | Protocole | Epargne | Avenant au protocole d'accord dispositions spéciales |
+      | Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf | Protocole | Epargne | Annexe de rémunération des Fonds en Euros (hors Fonds Général) |
+      | Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf | Protocole | Epargne | Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite |
+      | CG Utilisation Finagora 012014.pdf | Convention | Epargne | Conditions Générales d'utilisation de Finagora |
+      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
+      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
+      | Avenant Retraite Escompte...pdf | Annexe | Epargne | Autre annexe |
+      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
+      | 2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf | Protocole | Epargne | Annexe de rémunération Gamme EPC |
+      | 2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf | Protocole | Retraite | Annexe de rémunération Gamme EPC (Retraite Individuelle) |
+
+
+
+Suite de test 3 — Back-End, composition et archivage Sugar
+Suite : ST_BE_Archivage_Sugar
+
+Ces tests peuvent être exécutés après les tests de diffusion. Ils vérifient le résultat du traitement côté Back-End et dans Sugar.
+TC01 — Vérifier le traitement Back-End après diffusion d'annexes
+Feature: Traitement Back-End diffusion d'annexes
+
+  Scenario: Vérifier le traitement Back-End après diffusion d'annexes
+    Given une diffusion d'annexes a été effectuée avec succès
+    When je vérifie le traitement Back-End
+    Then le traitement de diffusion est effectué
+    And les destinataires de la diffusion correspondent aux sous-codes sélectionnés
+    And le document diffusé correspond au document chargé
+
+
+TC02 — Vérifier le traitement Back-End après diffusion en masse
+Feature: Traitement Back-End diffusion en masse
+
+  Scenario: Vérifier le traitement Back-End après diffusion en masse
+    Given une diffusion en masse a été effectuée avec succès
+    When je vérifie le traitement Back-End
+    Then le traitement de diffusion est effectué
+    And les destinataires correspondent aux codes apporteurs renseignés
+    And le document diffusé correspond au document chargé
+
+
+TC03 — Vérifier l'archivage dans Sugar après diffusion d'annexes
+Feature: Archivage Sugar diffusion d'annexes
+
+  Scenario: Archiver le document diffusé dans Sugar
+    Given une diffusion d'annexes a été effectuée avec succès
+    When le traitement d'archivage est exécuté
+    Then le document diffusé est archivé dans Sugar
+    And le document archivé correspond au document diffusé
+    And les informations de diffusion sont associées à l'archivage
+
+
+TC04 — Vérifier l'archivage dans Sugar après diffusion en masse
+Feature: Archivage Sugar diffusion en masse
+
+  Scenario: Archiver le document diffusé en masse dans Sugar
+    Given une diffusion en masse a été effectuée avec succès
+    When le traitement d'archivage est exécuté
+    Then le document diffusé est archivé dans Sugar
+    And le document archivé correspond au document diffusé
+    And les informations de diffusion sont associées à l'archivage
+
+
+TC05 — Vérifier les métadonnées du document archivé dans Sugar
+Feature: Métadonnées d'archivage Sugar
+
+  Scenario Outline: Vérifier les métadonnées du document archivé
+    Given le document "<document>" a été diffusé
+    And le document est archivé dans Sugar
+    When je consulte les données d'archivage
+    Then la nature du document est "<nature>"
+    And l'entité est "<entite>"
+    And le titre de l'entité est "<titre_entite>"
+
+    Examples:
+      | document | nature | entite | titre_entite |
+      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
+      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
+      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
+      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
+      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
+      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
+
+
+Les vérifications Sugar et Back-End ci-dessus sont des propositions de tests à valider selon les données réellement disponibles dans les logs, API ou objets Sugar.
+
+Suite de test 4 — Contrôles transverses Front-End
+Suite : ST_Front_Diffusion
+TC01 — Changement de mode de diffusion
+Feature: Navigation entre les modes de diffusion
+
+  Scenario: Naviguer entre diffusion d'annexes et diffusion en masse
+    Given je suis sur l'écran "Dossiers en cours"
+    When je sélectionne "Diffusion d'annexes"
+    Then l'écran de diffusion d'annexes est affiché
+    When je sélectionne "Diffusion en masse"
+    Then l'écran de diffusion en masse est affiché
+
+
+TC02 — Chargement d'un document
+Feature: Chargement de documents
+
+  Scenario Outline: Charger un document pour diffusion
+    Given je suis sur l'écran "<mode>"
+    When je charge le document "<document>"
+    Then le document chargé est affiché sur l'écran
+
+    Examples:
+      | mode | document |
+      | Diffusion d'annexes | 1-Annexe1-T-.pdf |
+      | Diffusion en masse | 1-Annexe1-T-.pdf |
+
+
+TC03 — Réinitialisation après diffusion
+Feature: Réinitialisation de l'écran de diffusion
+
+  Scenario Outline: Vérifier l'écran après une diffusion réussie
+    Given je suis sur l'écran "<mode>"
+    And j'ai réalisé une diffusion avec succès
+    When l'écran de diffusion est réinitialisé
+    Then le message de succès est affiché
+    And les champs de diffusion sont réinitialisés
+
+    Examples:
+      | mode |
+      | Diffusion d'annexes |
+      | Diffusion en masse |
