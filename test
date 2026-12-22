@@ -1,329 +1,415 @@
-Suite de test 1 — Diffusion d'annexes
-Suite : ST_Diffusion_Annexes
-TC01 — Diffusion d'une annexe avec recherche et sélection des codes apporteurs
-Feature: Diffusion d'annexes
+Voici le **manuel de tests BDD complet de l'US TCAAS50-1698 – [Front] Édition synthèse protocole**, construit à partir de la description Jira, des maquettes avant migration et des deux spécifications API que tu as partagées.
 
-  Scenario Outline: Diffuser un document avec recherche du code maître et sélection des sous-codes
-    Given je suis sur l'écran "Diffusion d'annexes"
-    And le document "<document>" est disponible
-    When je charge le document "<document>"
-    And je renseigne le code maître "<code_maitre>"
-    And je lance la recherche du code maître
-    Then le cabinet correspondant au code maître est affiché
-    And la liste des sous-codes associés au code maître est affichée
-    When je sélectionne les sous-codes concernés par la diffusion
-    And je clique sur "Diffuser"
-    Then la diffusion du document est effectuée avec succès
+L'objectif est de vérifier le fonctionnement de l'écran après migration et de comparer les résultats avec la version avant migration pour détecter toute régression.
 
+# **Manuel de tests BDD – Édition synthèse protocole**
 
-Paramétrage des données
-Document	Nature	Entité	Titre de l'entité
-Nouveau Protocole Courtage Prévoyance.pdf	Protocole	Prévoyance	Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance
-Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf	Protocole	Epargne	Protocole de courtage relatif aux contrats d'assurance vie
-Nouveau Protocole Courtage Retraite individuelle.pdf	Protocole	Retraite	Protocole de courtage relatif aux contrats de retraite individuelle
-Convention de distribution offre Luxembourgeoise - CGP.pdf	Protocole	Epargne	Protocole de distribution relatif aux produits de retraite individuelle
-Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf	Protocole	Epargne	Avenant au protocole d'accord dispositions spéciales / commissionnement spécifique au contrat
-Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf	Protocole	Epargne	Annexe de rémunération des Fonds en Euros (hors Fonds Général)
-Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf	Protocole	Epargne	Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite
-CG Utilisation Finagora 012014.pdf	Convention	Epargne	Conditions Générales d'utilisation de Finagora
-1-Annexe1-T-.pdf	Annexe	Annexe	Annexe1
-3-Annexe2-Grille1-10.pdf	Annexe	Annexe	Annexe2
-Avenant Retraite Escompte...pdf	Annexe	Epargne	Autre annexe
-2-Annexe-Gestion-sous-mandats.pdf	Annexe	Epargne	Annexe Gestion Délégué-Gestion sous mandat
-2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf	Protocole	Epargne	Annexe de rémunération Gamme EPC
-2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf	Protocole	Retraite	Annexe de rémunération Gamme EPC (Retraite Individuelle)
+**Références**
 
-Ces documents sont utilisés comme jeux de données du Scenario Outline, et non comme 14 tests indépendants.TC02 — Recherche d'un code maître inexistant
-Feature: Diffusion d'annexes
+- US Jira : TCAAS50-1698
+- Écran : GECO-PR-PR01
+- Projet : Obsolescence GECO – Montée de version Java
+- APIs concernées :
+  - `GET /protocol/{prl-id}/version/{version}`
+  - `PATCH /protocol/{prl-id}`
+- Profils : Consultation, Création/Modification, Création/Modification/Validation
 
-  Scenario: Recherche d'un code maître inexistant
-    Given je suis sur l'écran "Diffusion d'annexes"
-    When je renseigne un code maître inexistant
-    And je clique sur "Rechercher"
-    Then aucun cabinet correspondant n'est affiché
-    And aucun sous-code ne peut être sélectionné
+## **1. Objectif**
 
+Vérifier que l'utilisateur peut consulter la synthèse d'un protocole à partir d'une recherche par numéro de règle, de porteur ou de protocole et retrouver les informations attendues :
 
-TC03 — Réinitialisation de la recherche du code maître
-Feature: Diffusion d'annexes
+- Les caractéristiques générales du protocole.
+- Les informations du porteur et du groupement.
+- Les spécificités du porteur.
+- Les règles rattachées au protocole.
+- Les différents onglets de commissions.
+- Les actions disponibles selon son profil.
+- Les messages d'erreur et les comportements de verrouillage.
 
-  Scenario: Réinitialiser la recherche d'un code maître
-    Given je suis sur l'écran "Diffusion d'annexes"
-    And j'ai renseigné un code maître
-    And les résultats de recherche sont affichés
-    When je clique sur "Réinitialiser"
-    Then le champ du code maître est réinitialisé
-    And les résultats de recherche sont supprimés
+## **2. Prérequis et jeux de données**
 
+**Prérequis communs**
 
-TC04 — Diffusion sans sélection de sous-code
-Feature: Diffusion d'annexes
+- L'utilisateur interne est authentifié dans GECO.
+- Le protocole recherché existe.
+- Le protocole possède une ou plusieurs règles rattachées.
+- Les droits du profil de connexion sont connus.
+- Les données de référence sont identiques avant et après migration.
 
-  Scenario: Diffuser sans sélectionner de sous-code
-    Given je suis sur l'écran "Diffusion d'annexes"
-    And j'ai chargé un document
-    And j'ai recherché un code maître
-    And aucun sous-code n'est sélectionné
-    When je tente de diffuser le document
-    Then la diffusion n'est pas effectuée
+**Jeu de données de référence issu de la maquette**
 
+| Champ            | Valeur                             |
+| ---------------- | ---------------------------------- |
+| Numéro protocole | 8814                               |
+| Numéro porteur   | 10360                              |
+| Désignation      | MP1 – Commissionnement par famille |
+| Version          | 2                                  |
+| Statut           | Clôturé                            |
+| Type             | Unitaire                           |
+| Ligne métier     | Épargne Individuelle               |
+| Groupement       | CPF                                |
+| Spécificité      | Exclu du POF                       |
+| Commentaire      | NA                                 |
 
-Le message d'erreur ou le comportement exact est à confirmer selon les règles applicatives.
-TC05 — Diffusion avec sélection de plusieurs sous-codes
-Feature: Diffusion d'annexes
+Attention : la valeur 10360 est identifiée comme numéro du porteur dans la maquette. L'identifiant de protocole à transmettre à l'API doit être confirmé dans les données techniques.
 
-  Scenario: Diffuser un document à plusieurs sous-codes sélectionnés
-    Given je suis sur l'écran "Diffusion d'annexes"
-    And j'ai chargé un document
-    And j'ai recherché un code maître
-    When je sélectionne plusieurs sous-codes
-    And je clique sur "Diffuser"
-    Then le document est diffusé aux sous-codes sélectionnés
-    And la diffusion est effectuée avec succès
+## **3. Scénarios BDD**
 
+### **Feature 1 – Accès à la synthèse d'un protocole**
 
-TC06 — Contrôle de la composition du document diffusé
-Feature: Composition des documents diffusés
+```
+Feature: Accès à la synthèse d'un protocole
 
-  Scenario Outline: Vérifier la composition du document diffusé
-    Given je suis sur l'écran "Diffusion d'annexes"
-    And je charge le document "<document>"
-    When je sélectionne les codes apporteurs concernés
-    And je clique sur "Diffuser"
-    Then le document diffusé correspond au document chargé
-    And la nature du document correspond à "<nature>"
-    And l'entité correspond à "<entite>"
-    And le titre de l'entité correspond à "<titre_entite>"
+  Background:
+    Given un utilisateur interne est connecté à GECO
+    And l'utilisateur dispose des accès nécessaires à l'application
 
-    Examples:
-      | document | nature | entite | titre_entite |
-      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
-      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
-      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
-      | Convention de distribution offre Luxembourgeoise - CGP.pdf | Protocole | Epargne | Protocole de distribution relatif aux produits de retraite individuelle |
-      | Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf | Protocole | Epargne | Avenant au protocole d'accord dispositions spéciales |
-      | Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf | Protocole | Epargne | Annexe de rémunération des Fonds en Euros (hors Fonds Général) |
-      | Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf | Protocole | Epargne | Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite |
-      | CG Utilisation Finagora 012014.pdf | Convention | Epargne | Conditions Générales d'utilisation de Finagora |
-      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
-      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
-      | Avenant Retraite Escompte...pdf | Annexe | Epargne | Autre annexe |
-      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
-      | 2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf | Protocole | Epargne | Annexe de rémunération Gamme EPC |
-      | 2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf | Protocole | Retraite | Annexe de rémunération Gamme EPC (Retraite Individuelle) |
+  Scenario: Accéder à la synthèse depuis la recherche par numéro de protocole
+    Given un protocole existant est disponible dans GECO
+    When l'utilisateur accède au menu "Protocoles"
+    And il sélectionne "Consulter les entités du référentiel protocole"
+    And il recherche le protocole par son numéro
+    And il sélectionne le protocole correspondant
+    Then l'écran "Édition de la synthèse d'un protocole" s'affiche
+    And les caractéristiques du protocole sont présentées
 
+  Scenario: Accéder à la synthèse depuis une recherche par numéro de porteur
+    Given un porteur possède un protocole existant
+    When l'utilisateur recherche le porteur par son numéro
+    And il sélectionne le protocole associé
+    Then l'écran de synthèse du protocole correspondant s'affiche
 
+  Scenario: Accéder à la synthèse depuis une recherche par numéro de règle
+    Given une règle est rattachée à un protocole existant
+    When l'utilisateur recherche cette règle
+    And il sélectionne le résultat correspondant
+    Then l'écran de synthèse du protocole associé s'affiche
+```
 
-Suite de test 2 — Diffusion en masse
-Suite : ST_Diffusion_Masse
+### **Feature 2 – Affichage des caractéristiques du protocole**
 
-Dans cette suite, le fonctionnement est différent : les codes apporteurs sont renseignés manuellement dans le champ « Liste des apporteurs concernés par la diffusion ».
-TC01 — Diffusion en masse avec plusieurs codes apporteurs valides
-Feature: Diffusion en masse
+```
+Feature: Affichage des caractéristiques du protocole
 
-  Scenario: Diffuser un document à plusieurs codes apporteurs renseignés manuellement
-    Given je suis sur l'écran "Diffusion en masse"
-    And le document est disponible
-    When je charge le document
-    And je renseigne plusieurs codes apporteurs valides
-    And je clique sur "Diffuser"
-    Then la diffusion du document est effectuée avec succès
+  Scenario: Afficher les caractéristiques générales du protocole
+    Given l'utilisateur consulte la synthèse d'un protocole existant
+    When les données du protocole sont chargées
+    Then le statut du protocole est affiché en haut de l'écran
+    And la désignation du protocole est affichée
+    And la ligne métier est affichée
+    And le type du protocole est affiché
+    And le numéro du protocole est affiché
+    And la dernière version du protocole est affichée
+    And le début de validité est affiché au format JJ/MM/AAAA
+    And la fin de validité est affichée uniquement si elle est renseignée
+    And les caractéristiques sont présentées en consultation
 
+  Scenario: Afficher le statut avec la couleur correspondante
+    Given l'utilisateur consulte la synthèse d'un protocole
+    When le statut du protocole est "En cours de création"
+    Then le statut est affiché en orange
 
-TC02 — Diffusion en masse avec un seul code apporteur
-Feature: Diffusion en masse
+  Scenario: Afficher un protocole validé
+    Given l'utilisateur consulte un protocole au statut "Validé"
+    Then le statut est affiché en vert
 
-  Scenario: Diffuser un document à un seul code apporteur
-    Given je suis sur l'écran "Diffusion en masse"
-    And j'ai chargé un document
-    When je renseigne un code apporteur valide
-    And je clique sur "Diffuser"
-    Then le document est diffusé au code apporteur renseigné
-    And la diffusion est effectuée avec succès
+  Scenario: Afficher un protocole clôturé
+    Given l'utilisateur consulte un protocole au statut "Clôturé"
+    Then le statut est affiché en gris
 
-
-TC03 — Diffusion en masse avec codes apporteurs invalides
-Feature: Diffusion en masse
-
-  Scenario: Diffuser un document avec des codes apporteurs invalides
-    Given je suis sur l'écran "Diffusion en masse"
-    And j'ai chargé un document
-    When je renseigne un ou plusieurs codes apporteurs invalides
-    And je clique sur "Diffuser"
-    Then la diffusion ne doit pas être effectuée pour les codes invalides
-
-
-Le comportement attendu lorsque certains codes sont valides et d'autres invalides est à confirmer avec le PO.
-TC04 — Diffusion en masse sans renseigner les codes apporteurs
-Feature: Diffusion en masse
-
-  Scenario: Diffuser un document sans renseigner les codes apporteurs
-    Given je suis sur l'écran "Diffusion en masse"
-    And j'ai chargé un document
-    And la liste des codes apporteurs est vide
-    When je tente de diffuser le document
-    Then la diffusion n'est pas effectuée
-
-
-TC05 — Diffusion en masse avec format de saisie des codes
-Feature: Diffusion en masse
-
-  Scenario Outline: Vérifier le format de saisie des codes apporteurs
-    Given je suis sur l'écran "Diffusion en masse"
-    And j'ai chargé un document
-    When je renseigne les codes apporteurs au format "<format>"
-    And je clique sur "Diffuser"
-    Then le traitement des codes apporteurs correspond au format renseigné
+  Scenario Outline: Afficher les statuts nécessitant une validation ou un test
+    Given l'utilisateur consulte un protocole au statut "<statut>"
+    Then le statut est affiché en bleu
 
     Examples:
-      | format |
-      | Codes séparés par des retours à la ligne |
-      | Un seul code |
-      | Plusieurs codes |
+      | statut    |
+      | A tester  |
+      | A valider |
+```
 
+### **Feature 3 – Affichage des informations du porteur**
 
-Les formats réellement autorisés et les règles de validation restent à confirmer.
-TC06 — Contrôle de la composition des documents en diffusion en masse
-Feature: Composition des documents diffusés en masse
+```
+Feature: Affichage des informations du porteur
 
-  Scenario Outline: Vérifier la composition du document diffusé en masse
-    Given je suis sur l'écran "Diffusion en masse"
-    And je charge le document "<document>"
-    When je renseigne les codes apporteurs
-    And je clique sur "Diffuser"
-    Then le document diffusé correspond au document chargé
-    And la nature du document correspond à "<nature>"
-    And l'entité correspond à "<entite>"
-    And le titre de l'entité correspond à "<titre_entite>"
+  Scenario: Afficher les informations du porteur rattaché au protocole
+    Given l'utilisateur consulte la synthèse d'un protocole
+    And le protocole est associé à un porteur
+    When les informations du protocole sont affichées
+    Then le numéro du porteur est affiché
+    And les informations de rattachement du porteur sont affichées
 
-    Examples:
-      | document | nature | entite | titre_entite |
-      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
-      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
-      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
-      | Convention de distribution offre Luxembourgeoise - CGP.pdf | Protocole | Epargne | Protocole de distribution relatif aux produits de retraite individuelle |
-      | Protocole de courtage relatif aux produits retraite individuelle - Annexes de commissionnement.pdf | Protocole | Epargne | Avenant au protocole d'accord dispositions spéciales |
-      | Annexe de rémunération des Fonds en Euros (hors Fonds Général).pdf | Protocole | Epargne | Annexe de rémunération des Fonds en Euros (hors Fonds Général) |
-      | Annexe de commissionnement spécifique - Commissionnement des arbitrages Elite.pdf | Protocole | Epargne | Annexe de commissionnement spécifique - Commissionnement des arbitrages Cardif Elite |
-      | CG Utilisation Finagora 012014.pdf | Convention | Epargne | Conditions Générales d'utilisation de Finagora |
-      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
-      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
-      | Avenant Retraite Escompte...pdf | Annexe | Epargne | Autre annexe |
-      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
-      | 2023-01-24-Annexe de rémunération Gamme EPC (Vie Capi).pdf | Protocole | Epargne | Annexe de rémunération Gamme EPC |
-      | 2023-01-24-Annexe de rémunération Gamme EPC (Retraite Individuelle).pdf | Protocole | Retraite | Annexe de rémunération Gamme EPC (Retraite Individuelle) |
+  Scenario: Afficher le groupement du porteur
+    Given le porteur est rattaché à un groupement
+    When l'utilisateur consulte la synthèse du protocole
+    Then le nom du groupement est affiché
+    And le nom du groupement est un lien hypertexte
+    And le clic sur le groupement permet de consulter la synthèse du protocole de groupe
 
+  Scenario: Ne pas afficher le groupement lorsque le porteur n'est pas rattaché à un groupement
+    Given le porteur n'est rattaché à aucun groupement
+    When l'utilisateur consulte la synthèse du protocole
+    Then le champ "Rattaché à un groupement" n'est pas affiché
 
+  Scenario: Afficher les spécificités du porteur
+    Given le porteur possède plusieurs spécificités
+    When l'utilisateur consulte la synthèse du protocole
+    Then toutes les spécificités du porteur sont affichées
+    And les spécificités sont séparées par une virgule
+    And les spécificités sont affichées en rouge bordeaux
+```
 
-Suite de test 3 — Back-End, composition et archivage Sugar
-Suite : ST_BE_Archivage_Sugar
+### **Feature 4 – Affichage du commentaire et du lien POF**
 
-Ces tests peuvent être exécutés après les tests de diffusion. Ils vérifient le résultat du traitement côté Back-End et dans Sugar.
-TC01 — Vérifier le traitement Back-End après diffusion d'annexes
-Feature: Traitement Back-End diffusion d'annexes
+```
+Feature: Affichage du commentaire et du lien POF
 
-  Scenario: Vérifier le traitement Back-End après diffusion d'annexes
-    Given une diffusion d'annexes a été effectuée avec succès
-    When je vérifie le traitement Back-End
-    Then le traitement de diffusion est effectué
-    And les destinataires de la diffusion correspondent aux sous-codes sélectionnés
-    And le document diffusé correspond au document chargé
+  Scenario: Afficher le commentaire du protocole
+    Given le protocole possède un commentaire renseigné
+    When l'utilisateur consulte la synthèse du protocole
+    Then le commentaire est affiché dans le bloc dédié
+    And le commentaire est consultable sans modification
 
+  Scenario: Afficher le lien vers le protocole général d'offre commerciale
+    Given le protocole dispose d'un rattachement à un protocole général d'offre commerciale
+    When l'utilisateur consulte la synthèse du protocole
+    Then le lien "Accès au protocole général d'offre commerciale" est affiché
+    And le lien est présenté en vert et en gras
+    When l'utilisateur clique sur le lien
+    Then la page des caractéristiques du protocole général d'offre commerciale s'affiche
+```
 
-TC02 — Vérifier le traitement Back-End après diffusion en masse
-Feature: Traitement Back-End diffusion en masse
+### **Feature 5 – Affichage des règles rattachées au protocole**
 
-  Scenario: Vérifier le traitement Back-End après diffusion en masse
-    Given une diffusion en masse a été effectuée avec succès
-    When je vérifie le traitement Back-End
-    Then le traitement de diffusion est effectué
-    And les destinataires correspondent aux codes apporteurs renseignés
-    And le document diffusé correspond au document chargé
+```
+Feature: Affichage des règles rattachées au protocole
 
+  Scenario: Afficher les onglets des règles rattachées au protocole
+    Given le protocole possède des règles rattachées
+    When l'utilisateur consulte la synthèse du protocole
+    Then le bloc "Caractéristiques des règles liées au protocole" est affiché
+    And les onglets suivants sont disponibles:
+      | Onglet                  |
+      | Caractéristiques        |
+      | Commission sur CA       |
+      | Commission sur arbitrage|
+      | Commission sur encours  |
+      | Commission sur prime    |
 
-TC03 — Vérifier l'archivage dans Sugar après diffusion d'annexes
-Feature: Archivage Sugar diffusion d'annexes
+  Scenario: Afficher les règles de l'onglet sélectionné
+    Given le protocole possède plusieurs règles de commission sur CA
+    When l'utilisateur sélectionne l'onglet "Commission sur CA"
+    Then les règles correspondantes sont affichées
+    And les informations de chaque règle sont présentées
 
-  Scenario: Archiver le document diffusé dans Sugar
-    Given une diffusion d'annexes a été effectuée avec succès
-    When le traitement d'archivage est exécuté
-    Then le document diffusé est archivé dans Sugar
-    And le document archivé correspond au document diffusé
-    And les informations de diffusion sont associées à l'archivage
+  Scenario: Changer d'onglet
+    Given l'utilisateur consulte la synthèse du protocole
+    When il sélectionne un autre onglet de commission
+    Then le contenu correspondant à l'onglet sélectionné est affiché
+    And l'onglet sélectionné est visuellement mis en évidence
 
+  Scenario: Afficher les informations d'une règle
+    Given une règle est rattachée au protocole
+    When l'utilisateur consulte l'onglet correspondant
+    Then le sous-type de la règle est affiché
+    And le numéro de la règle est affiché
+    And le nom de la règle est affiché
+    And la priorité de la règle est affichée
+    And le statut de la règle est affiché
+    And la date de début de validité est affichée
+    And la date de fin est affichée uniquement si elle est renseignée
+    And les informations sont présentées en consultation
 
-TC04 — Vérifier l'archivage dans Sugar après diffusion en masse
-Feature: Archivage Sugar diffusion en masse
+  Scenario: Accéder au détail d'une règle depuis son numéro
+    Given une règle est affichée dans la synthèse du protocole
+    When l'utilisateur clique sur le numéro de la règle
+    Then la page de détail de la règle correspondante s'affiche
 
-  Scenario: Archiver le document diffusé en masse dans Sugar
-    Given une diffusion en masse a été effectuée avec succès
-    When le traitement d'archivage est exécuté
-    Then le document diffusé est archivé dans Sugar
-    And le document archivé correspond au document diffusé
-    And les informations de diffusion sont associées à l'archivage
+  Scenario: Accéder au détail d'une règle depuis son nom
+    Given une règle est affichée dans la synthèse du protocole
+    When l'utilisateur clique sur le nom de la règle
+    Then la page de détail de la règle correspondante s'affiche
 
+  Scenario: Afficher une règle héritée
+    Given une règle héritée est rattachée au protocole
+    When l'utilisateur consulte les règles du protocole
+    Then le numéro de la règle héritée est affiché
+    And la règle est identifiée comme héritée
+```
 
-TC05 — Vérifier les métadonnées du document archivé dans Sugar
-Feature: Métadonnées d'archivage Sugar
+### **Feature 6 – Gestion du bouton Ajouter une règle selon le profil**
 
-  Scenario Outline: Vérifier les métadonnées du document archivé
-    Given le document "<document>" a été diffusé
-    And le document est archivé dans Sugar
-    When je consulte les données d'archivage
-    Then la nature du document est "<nature>"
-    And l'entité est "<entite>"
-    And le titre de l'entité est "<titre_entite>"
+```
+Feature: Gestion du bouton Ajouter une règle selon le profil
 
-    Examples:
-      | document | nature | entite | titre_entite |
-      | Nouveau Protocole Courtage Prévoyance.pdf | Protocole | Prévoyance | Protocole de courtage relatif aux contrats d'assurance à caractère de prévoyance |
-      | Nouveau Protocole Courtage Assurance vie et Capitalisation.pdf | Protocole | Epargne | Protocole de courtage relatif aux contrats d'assurance vie |
-      | Nouveau Protocole Courtage Retraite individuelle.pdf | Protocole | Retraite | Protocole de courtage relatif aux contrats de retraite individuelle |
-      | 1-Annexe1-T-.pdf | Annexe | Annexe | Annexe1 |
-      | 3-Annexe2-Grille1-10.pdf | Annexe | Annexe | Annexe2 |
-      | 2-Annexe-Gestion-sous-mandats.pdf | Annexe | Epargne | Annexe Gestion Délégué-Gestion sous mandat |
+  Scenario: Afficher le bouton Ajouter une règle pour un profil autorisé
+    Given l'utilisateur possède le profil "Création/Modification"
+    When il consulte la synthèse du protocole
+    Then le bouton "Ajouter une règle" est affiché
 
+  Scenario: Afficher le bouton Ajouter une règle pour un profil avec validation
+    Given l'utilisateur possède le profil "Création/Modification/Validation"
+    When il consulte la synthèse du protocole
+    Then le bouton "Ajouter une règle" est affiché
 
-Les vérifications Sugar et Back-End ci-dessus sont des propositions de tests à valider selon les données réellement disponibles dans les logs, API ou objets Sugar.
+  Scenario: Ne pas afficher le bouton Ajouter une règle pour le profil Consultation
+    Given l'utilisateur possède uniquement le profil "Consultation"
+    When il consulte la synthèse du protocole
+    Then le bouton "Ajouter une règle" n'est pas affiché
+    And un bouton de retour est proposé conformément à l'US
 
-Suite de test 4 — Contrôles transverses Front-End
-Suite : ST_Front_Diffusion
-TC01 — Changement de mode de diffusion
-Feature: Navigation entre les modes de diffusion
+  Scenario: Accéder à la page d'ajout d'une règle
+    Given l'utilisateur possède un profil autorisé à créer une règle
+    When il clique sur le bouton "Ajouter une règle"
+    Then la page de création d'une nouvelle règle s'affiche
+```
 
-  Scenario: Naviguer entre diffusion d'annexes et diffusion en masse
-    Given je suis sur l'écran "Dossiers en cours"
-    When je sélectionne "Diffusion d'annexes"
-    Then l'écran de diffusion d'annexes est affiché
-    When je sélectionne "Diffusion en masse"
-    Then l'écran de diffusion en masse est affiché
+### **Feature 7 – Gestion des erreurs fonctionnelles**
 
+```
+Feature: Gestion des erreurs fonctionnelles de la synthèse protocole
 
-TC02 — Chargement d'un document
-Feature: Chargement de documents
+  Scenario: Afficher le message ERR01 lorsqu'aucune règle n'est éligible
+    Given l'utilisateur consulte un protocole
+    And aucune règle n'est éligible pour le type de commission demandé
+    When il demande l'affichage des règles correspondantes
+    Then une popup "ERROR" s'affiche
+    And le code d'erreur "ERR01" est présenté
+    And le libellé "Aucune règle éligible" est affiché
+    And l'utilisateur reste sur la page courante
 
-  Scenario Outline: Charger un document pour diffusion
-    Given je suis sur l'écran "<mode>"
-    When je charge le document "<document>"
-    Then le document chargé est affiché sur l'écran
+  Scenario: Afficher le message ERR02 en cas d'indisponibilité du système
+    Given l'utilisateur consulte la synthèse d'un protocole
+    When le système devient indisponible pendant le chargement des données
+    Then une popup "ERROR" s'affiche
+    And le code d'erreur "ERR02" est présenté
+    And l'utilisateur reste sur la page courante
 
-    Examples:
-      | mode | document |
-      | Diffusion d'annexes | 1-Annexe1-T-.pdf |
-      | Diffusion en masse | 1-Annexe1-T-.pdf |
+  Scenario: Afficher le message ERR03 en cas d'abandon de la saisie
+    Given une saisie est en cours
+    When l'utilisateur abandonne la saisie
+    Then une popup "ERROR" s'affiche
+    And le code d'erreur "ERR03" est présenté
+    And l'utilisateur reste sur la page courante
 
+  Scenario: Afficher le message ERR04 lorsque le protocole est verrouillé
+    Given le protocole est en cours de modification par un autre utilisateur
+    When l'utilisateur tente d'effectuer une opération nécessitant un accès au protocole
+    Then une popup "ERROR" s'affiche
+    And le code d'erreur "ERR04" est présenté
+    And le libellé indique que le protocole est en cours de modification par un autre utilisateur
+```
 
-TC03 — Réinitialisation après diffusion
-Feature: Réinitialisation de l'écran de diffusion
+### **Feature 8 – Verrouillage du protocole**
 
-  Scenario Outline: Vérifier l'écran après une diffusion réussie
-    Given je suis sur l'écran "<mode>"
-    And j'ai réalisé une diffusion avec succès
-    When l'écran de diffusion est réinitialisé
-    Then le message de succès est affiché
-    And les champs de diffusion sont réinitialisés
+```
+Feature: Verrouillage d'un protocole
 
-    Examples:
-      | mode |
-      | Diffusion d'annexes |
-      | Diffusion en masse |
+  Scenario: Empêcher les autres utilisateurs de modifier un protocole verrouillé
+    Given un utilisateur a verrouillé un protocole en ajoutant une règle
+    When un deuxième utilisateur tente de modifier ce même protocole
+    Then le deuxième utilisateur ne peut pas accéder à la modification
+    And le message ERR04 est affiché
+    And le protocole reste verrouillé jusqu'à la libération du verrou
+
+  Scenario: Permettre la modification du protocole après libération du verrou
+    Given le protocole était verrouillé par un autre utilisateur
+    And le verrou a été libéré
+    When l'utilisateur accède à nouveau au protocole
+    Then l'accès à la modification est possible selon son profil
+```
+
+### **Feature 9 – Vérification des données retournées par les API**
+
+```
+Feature: Restitution des données du protocole par les API
+
+  Scenario: Récupérer les caractéristiques de la version du protocole
+    Given un protocole existant possède une version "2"
+    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
+    Then le service retourne les informations du protocole demandé
+    And le numéro du protocole est cohérent avec la demande
+    And la version retournée est égale à "2"
+    And les informations de statut et de validité sont cohérentes
+    And les informations du porteur et du verrou sont restituées lorsqu'elles existent
+
+  Scenario: Récupérer la dernière version lorsque la version n'est pas renseignée
+    Given un protocole possède plusieurs versions
+    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}" sans renseigner la version
+    Then la dernière version du protocole est retournée
+
+  Scenario: Afficher une erreur lorsque le protocole ou sa version n'existe pas
+    Given le couple identifiant protocole et version n'existe pas
+    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
+    Then le service retourne le statut HTTP 404
+    And le code erreur "0004" est retourné
+    And le libellé indique que la version du protocole est inexistante
+
+  Scenario: Afficher une erreur lorsque l'identifiant du protocole est invalide
+    Given l'identifiant du protocole n'est pas un entier
+    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
+    Then le service retourne le statut HTTP 400
+    And le code erreur "0003" est retourné
+
+  Scenario: Afficher une erreur lorsque la version est invalide
+    Given la version du protocole n'est pas un entier
+    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
+    Then le service retourne le statut HTTP 400
+    And le code erreur "0003" est retourné
+
+  Scenario: Mettre à jour le commentaire de la dernière version du protocole
+    Given un protocole possède une dernière version
+    And son statut est "En cours de création"
+    When l'application appelle l'API PATCH "/protocol/{prl-id}" avec un nouveau commentaire
+    Then le commentaire de la dernière version est mis à jour
+    And le service retourne le statut HTTP 200
+
+  Scenario: Refuser la mise à jour si le protocole n'est pas modifiable
+    Given le statut de la dernière version du protocole n'est pas "En cours de création"
+    When l'application appelle l'API PATCH "/protocol/{prl-id}"
+    Then le service retourne le statut HTTP 403
+    And le code erreur "0010" est retourné
+```
+
+## **4. Synthèse de couverture**
+
+| Domaine fonctionnel | Couverture                                      |
+| ------------------- | ----------------------------------------------- |
+| Accès à la synthèse | Recherche protocole, porteur, règle             |
+| Caractéristiques    | Statut, désignation, version, dates, type       |
+| Porteur             | Informations, groupement, spécificités          |
+| Commentaire et POF  | Affichage et navigation                         |
+| Règles              | Onglets, informations, héritage, navigation     |
+| Profils             | Consultation, création/modification, validation |
+| Erreurs             | ERR01, ERR02, ERR03, ERR04                      |
+| Verrouillage        | Accès concurrent                                |
+| API GET             | Restitution, version, erreurs                   |
+| API PATCH           | Mise à jour et refus de modification            |
+
+## **5. Comparaison avant / après migration**
+
+Pour chaque scénario, les mêmes données et les mêmes étapes doivent être utilisés sur les deux versions.
+
+| Scénario              | Avant migration | Après migration | Comparaison |
+| --------------------- | --------------- | --------------- | ----------- |
+| Accès à la synthèse   | À exécuter      | À exécuter      | À compléter |
+| Caractéristiques      | À exécuter      | À exécuter      | À compléter |
+| Porteur et groupement | À exécuter      | À exécuter      | À compléter |
+| Onglets et règles     | À exécuter      | À exécuter      | À compléter |
+| Profils               | À exécuter      | À exécuter      | À compléter |
+| Messages d'erreur     | À exécuter      | À exécuter      | À compléter |
+| API GET               | À exécuter      | À exécuter      | À compléter |
+| API PATCH             | À exécuter      | À exécuter      | À compléter |
+
+**Critère de validation :** les comportements fonctionnels et les données affichées après migration doivent être conformes à la référence avant migration et aux règles de l'US.
+
+## **6. Points à confirmer avant de figer le manuel**
+
+Il reste quelques éléments qui ne sont pas suffisamment détaillés dans les captures :
+
+1. Le scénario de recherche : confirmer l'identifiant exact du protocole utilisé dans l'API et distinguer le numéro du porteur.
+2. L'API PATCH : la spécification montre la mise à jour du commentaire et des conditions de modification. Il faut confirmer si d'autres champs sont modifiables dans cette US.
+3. Les erreurs ERR01 à ERR04 : confirmer leur déclenchement exact côté écran et les éventuels codes HTTP associés.
+4. Le comportement des cinq onglets lorsque l'un d'eux ne contient aucune règle.
+
+**Important :** ce manuel constitue une première version structurée à partir des éléments fournis. Les scénarios API doivent être exécutés en cohérence avec les appels réellement effectués par le Front ; les appels directs ne remplacent pas les tests fonctionnels de l'écran.
