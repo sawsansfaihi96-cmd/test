@@ -1,415 +1,104 @@
-Voici le **manuel de tests BDD complet de l'US TCAAS50-1698 – [Front] Édition synthèse protocole**, construit à partir de la description Jira, des maquettes avant migration et des deux spécifications API que tu as partagées.
-
-L'objectif est de vérifier le fonctionnement de l'écran après migration et de comparer les résultats avec la version avant migration pour détecter toute régression.
-
-# **Manuel de tests BDD – Édition synthèse protocole**
-
-**Références**
-
-- US Jira : TCAAS50-1698
-- Écran : GECO-PR-PR01
-- Projet : Obsolescence GECO – Montée de version Java
-- APIs concernées :
-  - `GET /protocol/{prl-id}/version/{version}`
-  - `PATCH /protocol/{prl-id}`
-- Profils : Consultation, Création/Modification, Création/Modification/Validation
-
-## **1. Objectif**
-
-Vérifier que l'utilisateur peut consulter la synthèse d'un protocole à partir d'une recherche par numéro de règle, de porteur ou de protocole et retrouver les informations attendues :
-
-- Les caractéristiques générales du protocole.
-- Les informations du porteur et du groupement.
-- Les spécificités du porteur.
-- Les règles rattachées au protocole.
-- Les différents onglets de commissions.
-- Les actions disponibles selon son profil.
-- Les messages d'erreur et les comportements de verrouillage.
-
-## **2. Prérequis et jeux de données**
-
-**Prérequis communs**
-
-- L'utilisateur interne est authentifié dans GECO.
-- Le protocole recherché existe.
-- Le protocole possède une ou plusieurs règles rattachées.
-- Les droits du profil de connexion sont connus.
-- Les données de référence sont identiques avant et après migration.
-
-**Jeu de données de référence issu de la maquette**
-
-| Champ            | Valeur                             |
-| ---------------- | ---------------------------------- |
-| Numéro protocole | 8814                               |
-| Numéro porteur   | 10360                              |
-| Désignation      | MP1 – Commissionnement par famille |
-| Version          | 2                                  |
-| Statut           | Clôturé                            |
-| Type             | Unitaire                           |
-| Ligne métier     | Épargne Individuelle               |
-| Groupement       | CPF                                |
-| Spécificité      | Exclu du POF                       |
-| Commentaire      | NA                                 |
-
-Attention : la valeur 10360 est identifiée comme numéro du porteur dans la maquette. L'identifiant de protocole à transmettre à l'API doit être confirmé dans les données techniques.
-
-## **3. Scénarios BDD**
-
-### **Feature 1 – Accès à la synthèse d'un protocole**
-
-```
-Feature: Accès à la synthèse d'un protocole
-
-  Background:
-    Given un utilisateur interne est connecté à GECO
-    And l'utilisateur dispose des accès nécessaires à l'application
-
-  Scenario: Accéder à la synthèse depuis la recherche par numéro de protocole
-    Given un protocole existant est disponible dans GECO
-    When l'utilisateur accède au menu "Protocoles"
-    And il sélectionne "Consulter les entités du référentiel protocole"
-    And il recherche le protocole par son numéro
-    And il sélectionne le protocole correspondant
-    Then l'écran "Édition de la synthèse d'un protocole" s'affiche
-    And les caractéristiques du protocole sont présentées
-
-  Scenario: Accéder à la synthèse depuis une recherche par numéro de porteur
-    Given un porteur possède un protocole existant
-    When l'utilisateur recherche le porteur par son numéro
-    And il sélectionne le protocole associé
-    Then l'écran de synthèse du protocole correspondant s'affiche
-
-  Scenario: Accéder à la synthèse depuis une recherche par numéro de règle
-    Given une règle est rattachée à un protocole existant
-    When l'utilisateur recherche cette règle
-    And il sélectionne le résultat correspondant
-    Then l'écran de synthèse du protocole associé s'affiche
-```
-
-### **Feature 2 – Affichage des caractéristiques du protocole**
-
-```
-Feature: Affichage des caractéristiques du protocole
-
-  Scenario: Afficher les caractéristiques générales du protocole
-    Given l'utilisateur consulte la synthèse d'un protocole existant
-    When les données du protocole sont chargées
-    Then le statut du protocole est affiché en haut de l'écran
-    And la désignation du protocole est affichée
-    And la ligne métier est affichée
-    And le type du protocole est affiché
-    And le numéro du protocole est affiché
-    And la dernière version du protocole est affichée
-    And le début de validité est affiché au format JJ/MM/AAAA
-    And la fin de validité est affichée uniquement si elle est renseignée
-    And les caractéristiques sont présentées en consultation
-
-  Scenario: Afficher le statut avec la couleur correspondante
-    Given l'utilisateur consulte la synthèse d'un protocole
-    When le statut du protocole est "En cours de création"
-    Then le statut est affiché en orange
-
-  Scenario: Afficher un protocole validé
-    Given l'utilisateur consulte un protocole au statut "Validé"
-    Then le statut est affiché en vert
-
-  Scenario: Afficher un protocole clôturé
-    Given l'utilisateur consulte un protocole au statut "Clôturé"
-    Then le statut est affiché en gris
-
-  Scenario Outline: Afficher les statuts nécessitant une validation ou un test
-    Given l'utilisateur consulte un protocole au statut "<statut>"
-    Then le statut est affiché en bleu
-
-    Examples:
-      | statut    |
-      | A tester  |
-      | A valider |
-```
-
-### **Feature 3 – Affichage des informations du porteur**
-
-```
-Feature: Affichage des informations du porteur
-
-  Scenario: Afficher les informations du porteur rattaché au protocole
-    Given l'utilisateur consulte la synthèse d'un protocole
-    And le protocole est associé à un porteur
-    When les informations du protocole sont affichées
-    Then le numéro du porteur est affiché
-    And les informations de rattachement du porteur sont affichées
-
-  Scenario: Afficher le groupement du porteur
-    Given le porteur est rattaché à un groupement
-    When l'utilisateur consulte la synthèse du protocole
-    Then le nom du groupement est affiché
-    And le nom du groupement est un lien hypertexte
-    And le clic sur le groupement permet de consulter la synthèse du protocole de groupe
-
-  Scenario: Ne pas afficher le groupement lorsque le porteur n'est pas rattaché à un groupement
-    Given le porteur n'est rattaché à aucun groupement
-    When l'utilisateur consulte la synthèse du protocole
-    Then le champ "Rattaché à un groupement" n'est pas affiché
-
-  Scenario: Afficher les spécificités du porteur
-    Given le porteur possède plusieurs spécificités
-    When l'utilisateur consulte la synthèse du protocole
-    Then toutes les spécificités du porteur sont affichées
-    And les spécificités sont séparées par une virgule
-    And les spécificités sont affichées en rouge bordeaux
-```
-
-### **Feature 4 – Affichage du commentaire et du lien POF**
-
-```
-Feature: Affichage du commentaire et du lien POF
-
-  Scenario: Afficher le commentaire du protocole
-    Given le protocole possède un commentaire renseigné
-    When l'utilisateur consulte la synthèse du protocole
-    Then le commentaire est affiché dans le bloc dédié
-    And le commentaire est consultable sans modification
-
-  Scenario: Afficher le lien vers le protocole général d'offre commerciale
-    Given le protocole dispose d'un rattachement à un protocole général d'offre commerciale
-    When l'utilisateur consulte la synthèse du protocole
-    Then le lien "Accès au protocole général d'offre commerciale" est affiché
-    And le lien est présenté en vert et en gras
-    When l'utilisateur clique sur le lien
-    Then la page des caractéristiques du protocole général d'offre commerciale s'affiche
-```
-
-### **Feature 5 – Affichage des règles rattachées au protocole**
-
-```
-Feature: Affichage des règles rattachées au protocole
-
-  Scenario: Afficher les onglets des règles rattachées au protocole
-    Given le protocole possède des règles rattachées
-    When l'utilisateur consulte la synthèse du protocole
-    Then le bloc "Caractéristiques des règles liées au protocole" est affiché
-    And les onglets suivants sont disponibles:
-      | Onglet                  |
-      | Caractéristiques        |
-      | Commission sur CA       |
-      | Commission sur arbitrage|
-      | Commission sur encours  |
-      | Commission sur prime    |
-
-  Scenario: Afficher les règles de l'onglet sélectionné
-    Given le protocole possède plusieurs règles de commission sur CA
-    When l'utilisateur sélectionne l'onglet "Commission sur CA"
-    Then les règles correspondantes sont affichées
-    And les informations de chaque règle sont présentées
-
-  Scenario: Changer d'onglet
-    Given l'utilisateur consulte la synthèse du protocole
-    When il sélectionne un autre onglet de commission
-    Then le contenu correspondant à l'onglet sélectionné est affiché
-    And l'onglet sélectionné est visuellement mis en évidence
-
-  Scenario: Afficher les informations d'une règle
-    Given une règle est rattachée au protocole
-    When l'utilisateur consulte l'onglet correspondant
-    Then le sous-type de la règle est affiché
-    And le numéro de la règle est affiché
-    And le nom de la règle est affiché
-    And la priorité de la règle est affichée
-    And le statut de la règle est affiché
-    And la date de début de validité est affichée
-    And la date de fin est affichée uniquement si elle est renseignée
-    And les informations sont présentées en consultation
-
-  Scenario: Accéder au détail d'une règle depuis son numéro
-    Given une règle est affichée dans la synthèse du protocole
-    When l'utilisateur clique sur le numéro de la règle
-    Then la page de détail de la règle correspondante s'affiche
-
-  Scenario: Accéder au détail d'une règle depuis son nom
-    Given une règle est affichée dans la synthèse du protocole
-    When l'utilisateur clique sur le nom de la règle
-    Then la page de détail de la règle correspondante s'affiche
-
-  Scenario: Afficher une règle héritée
-    Given une règle héritée est rattachée au protocole
-    When l'utilisateur consulte les règles du protocole
-    Then le numéro de la règle héritée est affiché
-    And la règle est identifiée comme héritée
-```
-
-### **Feature 6 – Gestion du bouton Ajouter une règle selon le profil**
-
-```
-Feature: Gestion du bouton Ajouter une règle selon le profil
-
-  Scenario: Afficher le bouton Ajouter une règle pour un profil autorisé
-    Given l'utilisateur possède le profil "Création/Modification"
-    When il consulte la synthèse du protocole
-    Then le bouton "Ajouter une règle" est affiché
-
-  Scenario: Afficher le bouton Ajouter une règle pour un profil avec validation
-    Given l'utilisateur possède le profil "Création/Modification/Validation"
-    When il consulte la synthèse du protocole
-    Then le bouton "Ajouter une règle" est affiché
-
-  Scenario: Ne pas afficher le bouton Ajouter une règle pour le profil Consultation
-    Given l'utilisateur possède uniquement le profil "Consultation"
-    When il consulte la synthèse du protocole
-    Then le bouton "Ajouter une règle" n'est pas affiché
-    And un bouton de retour est proposé conformément à l'US
-
-  Scenario: Accéder à la page d'ajout d'une règle
-    Given l'utilisateur possède un profil autorisé à créer une règle
-    When il clique sur le bouton "Ajouter une règle"
-    Then la page de création d'une nouvelle règle s'affiche
-```
-
-### **Feature 7 – Gestion des erreurs fonctionnelles**
-
-```
-Feature: Gestion des erreurs fonctionnelles de la synthèse protocole
-
-  Scenario: Afficher le message ERR01 lorsqu'aucune règle n'est éligible
-    Given l'utilisateur consulte un protocole
-    And aucune règle n'est éligible pour le type de commission demandé
-    When il demande l'affichage des règles correspondantes
-    Then une popup "ERROR" s'affiche
-    And le code d'erreur "ERR01" est présenté
-    And le libellé "Aucune règle éligible" est affiché
-    And l'utilisateur reste sur la page courante
-
-  Scenario: Afficher le message ERR02 en cas d'indisponibilité du système
-    Given l'utilisateur consulte la synthèse d'un protocole
-    When le système devient indisponible pendant le chargement des données
-    Then une popup "ERROR" s'affiche
-    And le code d'erreur "ERR02" est présenté
-    And l'utilisateur reste sur la page courante
-
-  Scenario: Afficher le message ERR03 en cas d'abandon de la saisie
-    Given une saisie est en cours
-    When l'utilisateur abandonne la saisie
-    Then une popup "ERROR" s'affiche
-    And le code d'erreur "ERR03" est présenté
-    And l'utilisateur reste sur la page courante
-
-  Scenario: Afficher le message ERR04 lorsque le protocole est verrouillé
-    Given le protocole est en cours de modification par un autre utilisateur
-    When l'utilisateur tente d'effectuer une opération nécessitant un accès au protocole
-    Then une popup "ERROR" s'affiche
-    And le code d'erreur "ERR04" est présenté
-    And le libellé indique que le protocole est en cours de modification par un autre utilisateur
-```
-
-### **Feature 8 – Verrouillage du protocole**
-
-```
-Feature: Verrouillage d'un protocole
-
-  Scenario: Empêcher les autres utilisateurs de modifier un protocole verrouillé
-    Given un utilisateur a verrouillé un protocole en ajoutant une règle
-    When un deuxième utilisateur tente de modifier ce même protocole
-    Then le deuxième utilisateur ne peut pas accéder à la modification
-    And le message ERR04 est affiché
-    And le protocole reste verrouillé jusqu'à la libération du verrou
-
-  Scenario: Permettre la modification du protocole après libération du verrou
-    Given le protocole était verrouillé par un autre utilisateur
-    And le verrou a été libéré
-    When l'utilisateur accède à nouveau au protocole
-    Then l'accès à la modification est possible selon son profil
-```
-
-### **Feature 9 – Vérification des données retournées par les API**
-
-```
-Feature: Restitution des données du protocole par les API
-
-  Scenario: Récupérer les caractéristiques de la version du protocole
-    Given un protocole existant possède une version "2"
-    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
-    Then le service retourne les informations du protocole demandé
-    And le numéro du protocole est cohérent avec la demande
-    And la version retournée est égale à "2"
-    And les informations de statut et de validité sont cohérentes
-    And les informations du porteur et du verrou sont restituées lorsqu'elles existent
-
-  Scenario: Récupérer la dernière version lorsque la version n'est pas renseignée
-    Given un protocole possède plusieurs versions
-    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}" sans renseigner la version
-    Then la dernière version du protocole est retournée
-
-  Scenario: Afficher une erreur lorsque le protocole ou sa version n'existe pas
-    Given le couple identifiant protocole et version n'existe pas
-    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
-    Then le service retourne le statut HTTP 404
-    And le code erreur "0004" est retourné
-    And le libellé indique que la version du protocole est inexistante
-
-  Scenario: Afficher une erreur lorsque l'identifiant du protocole est invalide
-    Given l'identifiant du protocole n'est pas un entier
-    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
-    Then le service retourne le statut HTTP 400
-    And le code erreur "0003" est retourné
-
-  Scenario: Afficher une erreur lorsque la version est invalide
-    Given la version du protocole n'est pas un entier
-    When l'application appelle l'API GET "/protocol/{prl-id}/version/{version}"
-    Then le service retourne le statut HTTP 400
-    And le code erreur "0003" est retourné
-
-  Scenario: Mettre à jour le commentaire de la dernière version du protocole
-    Given un protocole possède une dernière version
-    And son statut est "En cours de création"
-    When l'application appelle l'API PATCH "/protocol/{prl-id}" avec un nouveau commentaire
-    Then le commentaire de la dernière version est mis à jour
-    And le service retourne le statut HTTP 200
-
-  Scenario: Refuser la mise à jour si le protocole n'est pas modifiable
-    Given le statut de la dernière version du protocole n'est pas "En cours de création"
-    When l'application appelle l'API PATCH "/protocol/{prl-id}"
-    Then le service retourne le statut HTTP 403
-    And le code erreur "0010" est retourné
-```
-
-## **4. Synthèse de couverture**
-
-| Domaine fonctionnel | Couverture                                      |
-| ------------------- | ----------------------------------------------- |
-| Accès à la synthèse | Recherche protocole, porteur, règle             |
-| Caractéristiques    | Statut, désignation, version, dates, type       |
-| Porteur             | Informations, groupement, spécificités          |
-| Commentaire et POF  | Affichage et navigation                         |
-| Règles              | Onglets, informations, héritage, navigation     |
-| Profils             | Consultation, création/modification, validation |
-| Erreurs             | ERR01, ERR02, ERR03, ERR04                      |
-| Verrouillage        | Accès concurrent                                |
-| API GET             | Restitution, version, erreurs                   |
-| API PATCH           | Mise à jour et refus de modification            |
-
-## **5. Comparaison avant / après migration**
-
-Pour chaque scénario, les mêmes données et les mêmes étapes doivent être utilisés sur les deux versions.
-
-| Scénario              | Avant migration | Après migration | Comparaison |
-| --------------------- | --------------- | --------------- | ----------- |
-| Accès à la synthèse   | À exécuter      | À exécuter      | À compléter |
-| Caractéristiques      | À exécuter      | À exécuter      | À compléter |
-| Porteur et groupement | À exécuter      | À exécuter      | À compléter |
-| Onglets et règles     | À exécuter      | À exécuter      | À compléter |
-| Profils               | À exécuter      | À exécuter      | À compléter |
-| Messages d'erreur     | À exécuter      | À exécuter      | À compléter |
-| API GET               | À exécuter      | À exécuter      | À compléter |
-| API PATCH             | À exécuter      | À exécuter      | À compléter |
-
-**Critère de validation :** les comportements fonctionnels et les données affichées après migration doivent être conformes à la référence avant migration et aux règles de l'US.
-
-## **6. Points à confirmer avant de figer le manuel**
-
-Il reste quelques éléments qui ne sont pas suffisamment détaillés dans les captures :
-
-1. Le scénario de recherche : confirmer l'identifiant exact du protocole utilisé dans l'API et distinguer le numéro du porteur.
-2. L'API PATCH : la spécification montre la mise à jour du commentaire et des conditions de modification. Il faut confirmer si d'autres champs sont modifiables dans cette US.
-3. Les erreurs ERR01 à ERR04 : confirmer leur déclenchement exact côté écran et les éventuels codes HTTP associés.
-4. Le comportement des cinq onglets lorsque l'un d'eux ne contient aucune règle.
-
-**Important :** ce manuel constitue une première version structurée à partir des éléments fournis. Les scénarios API doivent être exécutés en cohérence avec les appels réellement effectués par le Front ; les appels directs ne remplacent pas les tests fonctionnels de l'écran.
+Feature: Affichage du détail d'une règle
+
+Scenario: Affichage du détail d'une règle
+  Given un utilisateur interne est connecté à GECO
+  And une règle existante est rattachée à un protocole
+  And la règle possède l'identifiant 159 et la version 2
+  When je clique sur le lien de la règle depuis la synthèse du protocole
+  Then je suis redirigé vers l'écran de détail de la règle
+  And les caractéristiques de la règle sont affichées
+  Test 2 – Affichage d'une règle avec une date de fin de validité
+Feature: Affichage du détail d'une règle
+
+Scenario: Affichage d'une règle avec une date de fin de validité
+  Given un utilisateur interne est connecté à GECO
+  And une règle existe avec une date de début et une date de fin de validité renseignées
+  When j'accède à l'écran de détail de cette règle
+  Then l'ensemble des caractéristiques de la règle est affiché
+  And la date de début de validité est affichée au format DD/MM/YYYY
+  And la date de fin de validité est affichée au format DD/MM/YYYY
+
+
+Test 3 – Affichage d'une règle sans date de fin de validité
+Feature: Affichage du détail d'une règle
+
+Scenario: Affichage d'une règle sans date de fin de validité
+  Given un utilisateur interne est connecté à GECO
+  And une règle existe sans date de fin de validité
+  When j'accède à l'écran de détail de cette règle
+  Then l'ensemble des caractéristiques de la règle est affiché
+  And la date de début de validité est affichée
+  And la date de fin de validité n'est pas affichée
+
+
+Test 4 – Vérification des caractéristiques de la règle
+Feature: Affichage du détail d'une règle
+
+Scenario: Vérification des caractéristiques de la règle
+  Given un utilisateur interne est connecté à GECO
+  And une règle existe avec ses caractéristiques renseignées
+  When j'accède à l'écran de détail de cette règle
+  Then la désignation de la règle est affichée
+  And le numéro de la règle est affiché
+  And la version de la règle est affichée
+  And le type et le sous-type de commission sont affichés
+  And la ligne métier est affichée
+  And la priorité est affichée
+  And la périodicité est affichée
+  And la nature et le type de règle sont affichés
+  And l'événement déclencheur est affiché
+  And le commentaire est affiché conformément aux données de la règle
+
+
+Test 5 – Affichage du statut de la règle
+Feature: Affichage du détail d'une règle
+
+Scenario: Affichage du statut de la règle
+  Given un utilisateur interne est connecté à GECO
+  And une règle existe avec un statut renseigné
+  When j'accède à l'écran de détail de cette règle
+  Then le statut de la règle est affiché en haut à gauche de l'écran
+  And la couleur du statut correspond à la règle d'affichage définie
+
+
+Test 6 – Gestion d'une erreur 500
+Feature: Affichage du détail d'une règle
+
+Scenario: Gestion d'une erreur 500 lors de l'appel API
+  Given un utilisateur interne est connecté à GECO
+  And l'API de détail d'une règle retourne une erreur HTTP 500
+  When j'accède à l'écran de détail de cette règle
+  Then le message d'erreur correspondant au code retour HTTP 500 est affiché en haut de l'écran
+
+
+Test 7 – Gestion d'une erreur 4XX
+Feature: Affichage du détail d'une règle
+
+Scenario: Gestion d'une erreur 4XX lors de l'appel API
+  Given un utilisateur interne est connecté à GECO
+  And l'API de détail d'une règle retourne une erreur HTTP 4XX
+  When j'accède à l'écran de détail de cette règle
+  Then le bloc d'erreur retourné par l'API est affiché en haut de l'écran
+
+
+Test 8 – Consultation d'une version inexistante
+Feature: Affichage du détail d'une règle
+
+Scenario: Consultation d'une version inexistante
+  Given un utilisateur interne est connecté à GECO
+  And une règle existe dans GECO
+  And la version demandée n'existe pas pour cette règle
+  When je demande l'affichage du détail de cette règle avec cette version
+  Then l'API retourne une erreur HTTP 404
+  And le message indiquant que la version de la règle est inexistante est affiché
+
+
+Test 9 – Consultation avec un identifiant ou une version invalide
+Feature: Affichage du détail d'une règle
+
+Scenario: Consultation avec un identifiant ou une version invalide
+  Given un utilisateur interne est connecté à GECO
+  When je demande le détail d'une règle avec un identifiant ou une version non numérique
+  Then l'API retourne une erreur HTTP 400
+  And le code erreur 0003 est retourné
+  And le message indiquant une donnée en entrée incohérente est affiché
